@@ -977,16 +977,44 @@ static void UNUSED ApplyGlobalTintToPaletteSlot(u8 slot, u8 count)
 
 }
 
+u8 GetCurrentSeason(void)
+{
+    return gSaveBlock2Ptr->optionsSeason;
+}
+
+// Returns the palette set a tileset should use for the currently selected season.
+static const u16 (*GetSeasonalTilesetPalettes(struct Tileset const *tileset))[16]
+{
+    switch (GetCurrentSeason())
+    {
+    case SEASON_SUMMER:
+        if (tileset->palettesSummer != NULL)
+            return tileset->palettesSummer;
+        break;
+    case SEASON_AUTUMN:
+        if (tileset->palettesAutumn != NULL)
+            return tileset->palettesAutumn;
+        break;
+    case SEASON_WINTER:
+        if (tileset->palettesWinter != NULL)
+            return tileset->palettesWinter;
+        break;
+    }
+    return tileset->palettes; // Spring / default
+}
+
 static void LoadTilesetPalette(struct Tileset const *tileset, u16 destOffset, u16 size, bool8 skipFaded, u32 numPalsInPrimary)
 {
     if (tileset)
     {
+        const u16 (*palettes)[16] = GetSeasonalTilesetPalettes(tileset);
+
         if (tileset->isSecondary == FALSE)
         {
             if (skipFaded)
-                CpuFastCopy(tileset->palettes, &gPlttBufferUnfaded[destOffset], size); // always word-aligned
+                CpuFastCopy(palettes, &gPlttBufferUnfaded[destOffset], size); // always word-aligned
             else
-                LoadPaletteFast(tileset->palettes, destOffset, size);
+                LoadPaletteFast(palettes, destOffset, size);
             gPlttBufferFaded[destOffset] = gPlttBufferUnfaded[destOffset] = RGB_BLACK;
             ApplyGlobalTintToPaletteEntries(destOffset + 1, (size - 2) >> 1);
         }
@@ -995,9 +1023,9 @@ static void LoadTilesetPalette(struct Tileset const *tileset, u16 destOffset, u1
             // All 'gTilesetPalettes_' arrays should have ALIGNED(4) in them,
             // but we use SmartCopy here just in case they don't
             if (skipFaded)
-                CpuCopy16(tileset->palettes[numPalsInPrimary], &gPlttBufferUnfaded[destOffset], size);
+                CpuCopy16(palettes[numPalsInPrimary], &gPlttBufferUnfaded[destOffset], size);
             else
-                LoadPaletteFast(tileset->palettes[numPalsInPrimary], destOffset, size);
+                LoadPaletteFast(palettes[numPalsInPrimary], destOffset, size);
         }
         else
         {

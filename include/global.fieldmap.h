@@ -106,6 +106,9 @@ struct Tileset
     /*0x0C*/ const u16 *metatiles;
     /*0x10*/ const u16 *metatileAttributes;
     /*0x14*/ TilesetCB callback;
+    /*0x18*/ const u16 (*palettesSummer)[16]; // optional seasonal palettes (NULL = use default)
+    /*0x1C*/ const u16 (*palettesAutumn)[16];
+    /*0x20*/ const u16 (*palettesWinter)[16];
 };
 
 struct MapLayout

@@ -32,6 +32,7 @@ extern u16 ALIGNED(4) sBackupMapData[MAX_MAP_DATA_SIZE];
 u32 GetNumTilesInPrimary(struct MapLayout const *mapLayout);
 u32 GetNumMetatilesInPrimary(struct MapLayout const *mapLayout);
 u32 GetNumPalsInPrimary(struct MapLayout const *mapLayout);
+u8 GetCurrentSeason(void);
 u32 MapGridGetMetatileIdAt(s32 x, s32 y);
 u32 MapGridGetMetatileBehaviorAt(s32 x, s32 y);
 void MapGridSetMetatileIdAt(s32 x, s32 y, u16 metatile);
