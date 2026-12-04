@@ -2333,6 +2333,18 @@ bool8 ScrCmd_checkfieldmove(struct ScriptContext *ctx)
         }
     }
 
+    // No Pokémon knows the move, but the HM is in the bag: use the first suitable Pokémon instead
+    if (gSpecialVar_Result == PARTY_SIZE)
+    {
+        u32 slot = GetFirstPartySlotUsingFieldMoveFromBag(move);
+
+        if (slot < PARTY_SIZE)
+        {
+            gSpecialVar_Result = slot;
+            gSpecialVar_0x8004 = GetMonData(&gParties[B_TRAINER_PLAYER][slot], MON_DATA_SPECIES);
+        }
+    }
+
     return FALSE;
 }
 

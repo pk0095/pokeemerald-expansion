@@ -15,6 +15,7 @@
 #include "metatile_behavior.h"
 #include "oras_dowse.h"
 #include "overworld.h"
+#include "field_move.h"
 #include "party_menu.h"
 #include "random.h"
 #include "rotating_gate.h"
@@ -1627,6 +1628,8 @@ bool8 PartyHasMonWithSurf(void)
             if (MonKnowsMove(&gParties[B_TRAINER_PLAYER][i], MOVE_SURF))
                 return TRUE;
         }
+        if (GetFirstPartySlotUsingFieldMoveFromBag(MOVE_SURF) < PARTY_SIZE)
+            return TRUE;
     }
     return FALSE;
 }

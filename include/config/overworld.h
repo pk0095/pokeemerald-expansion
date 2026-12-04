@@ -180,4 +180,14 @@
 #define OW_ALLOW_CRITICAL_CAPTURE_SAFARI TRUE // If TRUE, critical capture can occur during safaris (you still need the general critical capture config B_CRITICAL_CAPTURE to be enabled)
 #define OW_POKEFEEDER_FORCE_NATURE_CHANCE 80 // Percentage chance for an active pokefeeder in range to affect the nature of the encountered Pokemon
 
+// Use HMs without a Pokémon knowing the move, as long as the HM (or TM43 for Secret Power) is in the bag.
+// If a Pokémon in the party knows the move, the game behaves as normal. If not, the game uses a Pokémon as if it knew the move.
+#define HM_MODE_OFF           0 // Field moves need a Pokémon that knows the move.
+#define HM_MODE_ANY_MON       1 // Any Pokémon in the party can use the field move if the HM is in the bag.
+#define HM_MODE_LEARNABLE_MON 2 // Only a Pokémon that can learn the HM can use the field move if the HM is in the bag.
+#define OW_HM_WITHOUT_MOVE    HM_MODE_ANY_MON
+
+// If TRUE, caves are automatically lit with Flash when the player has the Flash HM in the bag (and could use it).
+#define OW_FLASH_AUTO_WITH_HM TRUE
+
 #endif // GUARD_CONFIG_OVERWORLD_H

@@ -3,7 +3,9 @@
 #include "field_move.h"
 #include "fldeff.h"
 #include "fldeff_misc.h"
+#include "item.h"
 #include "party_menu.h"
+#include "pokemon.h"
 #include "strings.h"
 #include "constants/field_move.h"
 #include "constants/moves.h"
@@ -191,3 +193,49 @@ const struct FieldMoveInfo gFieldMoveInfo[FIELD_MOVES_COUNT] =
         .hideIfLocked = TRUE,
     },
 };
+
+// Returns the bag item (an HM, or TM43 for Secret Power) that stands in for knowing the move.
+static enum Item GetBagItemForFieldMove(enum Move move)
+{
+    enum Item item = GetTMHMItemIdFromMoveId(move);
+
+    if (move == MOVE_SECRET_POWER || (item >= ITEM_HM01 && item <= ITEM_HM08))
+        return item;
+    return ITEM_NONE;
+}
+
+// TRUE if the mon can use the field move only because the matching HM is in the bag.
+bool32 CanMonUseFieldMoveFromBag(struct Pokemon *mon, enum Move move)
+{
+    enum Item item;
+
+    if (OW_HM_WITHOUT_MOVE == HM_MODE_OFF)
+        return FALSE;
+
+    item = GetBagItemForFieldMove(move);
+    if (item == ITEM_NONE || !CheckBagHasItem(item, 1))
+        return FALSE;
+
+    if (GetMonData(mon, MON_DATA_SPECIES) == SPECIES_NONE || GetMonData(mon, MON_DATA_IS_EGG))
+        return FALSE;
+
+    if (OW_HM_WITHOUT_MOVE == HM_MODE_LEARNABLE_MON)
+        return CanLearnTeachableMove(GetMonData(mon, MON_DATA_SPECIES), move);
+
+    return TRUE;
+}
+
+// Returns the first party slot that can use the field move because of the HM in the bag, or PARTY_SIZE if none.
+u32 GetFirstPartySlotUsingFieldMoveFromBag(enum Move move)
+{
+    u32 i;
+
+    for (i = 0; i < PARTY_SIZE; i++)
+    {
+        if (GetMonData(&gParties[B_TRAINER_PLAYER][i], MON_DATA_SPECIES) == SPECIES_NONE)
+            break;
+        if (CanMonUseFieldMoveFromBag(&gParties[B_TRAINER_PLAYER][i], move))
+            return i;
+    }
+    return PARTY_SIZE;
+}

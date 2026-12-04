@@ -16,6 +16,7 @@
 #include "field_camera.h"
 #include "field_control_avatar.h"
 #include "field_effect.h"
+#include "field_move.h"
 #include "field_effect_helpers.h"
 #include "field_message_box.h"
 #include "field_player_avatar.h"
@@ -1112,6 +1113,12 @@ bool32 Overworld_IsBikingAllowed(void)
 // Flash level of 8 is fully black
 void SetDefaultFlashLevel(void)
 {
+#if OW_FLASH_AUTO_WITH_HM
+    // Having the Flash HM in the bag lights caves automatically
+    if (gMapHeader.cave && IsFieldMoveUnlocked(FIELD_MOVE_FLASH)
+     && GetFirstPartySlotUsingFieldMoveFromBag(MOVE_FLASH) < PARTY_SIZE)
+        FlagSet(FLAG_SYS_USE_FLASH);
+#endif
     if (!gMapHeader.cave)
         gSaveBlock1Ptr->flashLevel = 0;
     else if (FlagGet(FLAG_SYS_USE_FLASH))

@@ -2961,6 +2961,19 @@ static void SetPartyMonSelectionActions(struct Pokemon *mons, u8 slotId, u8 acti
     }
 }
 
+// Lists a field move in the menu when the mon doesn't know it but the HM is in the bag.
+static void TryAppendFieldMoveFromBag(struct Pokemon *mon, enum FieldMove fieldMove)
+{
+    enum Move move = FieldMove_GetMoveId(fieldMove);
+
+    if (sPartyMenuInternal->numActions >= 5) // leave room for Switch, Item and Cancel
+        return;
+    if (!FieldMove_IsVisible(fieldMove) || MonKnowsMove(mon, move))
+        return;
+    if (CanMonUseFieldMoveFromBag(mon, move))
+        AppendToList(sPartyMenuInternal->actions, &sPartyMenuInternal->numActions, fieldMove + MENU_FIELD_MOVES);
+}
+
 static void SetPartyMonFieldSelectionActions(struct Pokemon *mons, u8 slotId)
 {
     u8 i, j;
@@ -2983,6 +2996,10 @@ static void SetPartyMonFieldSelectionActions(struct Pokemon *mons, u8 slotId)
             }
         }
     }
+
+    // Fly and Flash are used from this menu, so list them if the HM is in the bag
+    TryAppendFieldMoveFromBag(&mons[slotId], FIELD_MOVE_FLY);
+    TryAppendFieldMoveFromBag(&mons[slotId], FIELD_MOVE_FLASH);
 
     if (!InBattlePike())
     {
