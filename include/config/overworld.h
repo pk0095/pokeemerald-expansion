@@ -190,4 +190,11 @@
 // If TRUE, caves are automatically lit with Flash when the player has the Flash HM in the bag (and could use it).
 #define OW_FLASH_AUTO_WITH_HM TRUE
 
+// Fishing: if TRUE, a fish always bites when the area has fishing Pokémon. Pressing A while waiting
+// just skips ahead, and there are no extra rounds of dots.
+#define OW_FISHING_ALWAYS_HOOKED     TRUE
+
+// Fishing: if TRUE, the hooked Pokémon never gets away, no matter how long you wait to press A.
+#define OW_FISHING_NEVER_GETS_AWAY   TRUE
+
 #endif // GUARD_CONFIG_OVERWORLD_H

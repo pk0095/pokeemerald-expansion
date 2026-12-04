@@ -222,6 +222,14 @@ static bool32 Fishing_ShowDots(struct Task *task)
     task->tFrameCounter++;
     if (JOY_NEW(A_BUTTON))
     {
+        if (OW_FISHING_ALWAYS_HOOKED)
+        {
+            // Skip ahead and finish the dots instead of scaring the fish away
+            task->tNumDots = task->tDotsRequired;
+            task->tFrameCounter = 20;
+            return FALSE;
+        }
+
         if (!DoesFishingMinigameAllowCancel())
             return FALSE;
 
@@ -274,6 +282,9 @@ static bool32 Fishing_CheckForBite(struct Task *task)
     if (!bite)
         bite = Fishing_RollForBite(task->tFishingRod, firstMonHasSuctionOrSticky);
 
+    if (OW_FISHING_ALWAYS_HOOKED)
+        bite = TRUE;
+
     if (!bite)
         task->tStep = FISHING_NOT_EVEN_NIBBLE;
 
@@ -319,7 +330,7 @@ static bool32 Fishing_WaitForA(struct Task *task)
 
     AlignFishingAnimationFrames();
     task->tFrameCounter++;
-    if (task->tFrameCounter >= reelTimeouts[task->tFishingRod])
+    if (!OW_FISHING_NEVER_GETS_AWAY && task->tFrameCounter >= reelTimeouts[task->tFishingRod])
         task->tStep = FISHING_GOT_AWAY;
     else if (JOY_NEW(A_BUTTON))
         task->tStep = FISHING_CHECK_MORE_DOTS;
@@ -346,6 +357,9 @@ static bool32 Fishing_CheckMoreDots(struct Task *task)
 
     AlignFishingAnimationFrames();
     task->tStep = FISHING_MON_ON_HOOK;
+    if (OW_FISHING_ALWAYS_HOOKED)
+        return FALSE;
+
     if (task->tRoundsPlayed < task->tMinRoundsRequired)
     {
         task->tStep = FISHING_INIT_DOTS;
