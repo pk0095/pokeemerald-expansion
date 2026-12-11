@@ -1,0 +1,204 @@
+diff --git a/include/config/overworld.h b/include/config/overworld.h
+index 7d5aea91..8e8958d8 100644
+--- a/include/config/overworld.h
++++ b/include/config/overworld.h
+@@ -197,4 +197,9 @@
+ // Fishing: if TRUE, the hooked Pokémon never gets away, no matter how long you wait to press A.
+ #define OW_FISHING_NEVER_GETS_AWAY   TRUE
+ 
++// Start menu clock: shows the day of the week and the time in a window at the top left of the start menu.
++// It isn't shown in the Safari Zone or Battle Pyramid, where that spot is used by other windows.
++#define OW_START_MENU_CLOCK          TRUE
++#define OW_START_MENU_CLOCK_24H      FALSE // If TRUE, uses a 24-hour clock instead of AM/PM.
++
+ #endif // GUARD_CONFIG_OVERWORLD_H
+diff --git a/src/start_menu.c b/src/start_menu.c
+index 8ba59a71..4297f4f9 100644
+--- a/src/start_menu.c
++++ b/src/start_menu.c
+@@ -31,6 +31,7 @@
+ #include "party_menu.h"
+ #include "pokedex.h"
+ #include "pokenav.h"
++#include "rtc.h"
+ #include "safari_zone.h"
+ #include "save.h"
+ #include "scanline_effect.h"
+@@ -48,6 +49,7 @@
+ #include "dexnav.h"
+ #include "wild_encounter.h"
+ #include "constants/battle_frontier.h"
++#include "constants/characters.h"
+ #include "constants/rgb.h"
+ #include "constants/songs.h"
+ 
+@@ -86,6 +88,11 @@ COMMON_DATA bool8 (*gMenuCallback)(void) = NULL;
+ // EWRAM
+ EWRAM_DATA static u8 sSafariBallsWindowId = 0;
+ EWRAM_DATA static u8 sBattlePyramidFloorWindowId = 0;
++#if OW_START_MENU_CLOCK
++EWRAM_DATA static u8 sStartClockWindowId = 0;
++EWRAM_DATA static bool8 sStartClockShown = FALSE;
++EWRAM_DATA static s32 sStartClockLastTime = 0;
++#endif
+ EWRAM_DATA static u8 sStartMenuCursorPos = 0;
+ EWRAM_DATA static u8 sNumStartMenuActions = 0;
+ EWRAM_DATA static u8 sCurrentStartMenuActions[9] = {0};
+@@ -155,6 +162,40 @@ static const struct WindowTemplate sWindowTemplate_SafariBalls = {
+     .baseBlock = 0x8
+ };
+ 
++#if OW_START_MENU_CLOCK
++static const struct WindowTemplate sWindowTemplate_StartClock = {
++    .bg = 0,
++    .tilemapLeft = 1,
++    .tilemapTop = 1,
++    .width = 10,
++    .height = 4,
++    .paletteNum = 15,
++    .baseBlock = 0x8
++};
++
++// The RTC counts days from Saturday, January 1st, 2000
++static const u8 sText_Saturday[]  = _("Saturday");
++static const u8 sText_Sunday[]    = _("Sunday");
++static const u8 sText_Monday[]    = _("Monday");
++static const u8 sText_Tuesday[]   = _("Tuesday");
++static const u8 sText_Wednesday[] = _("Wednesday");
++static const u8 sText_Thursday[]  = _("Thursday");
++static const u8 sText_Friday[]    = _("Friday");
++static const u8 sText_AM[]        = _("AM");
++static const u8 sText_PM[]        = _("PM");
++
++static const u8 *const sDayNames[] =
++{
++    sText_Saturday,
++    sText_Sunday,
++    sText_Monday,
++    sText_Tuesday,
++    sText_Wednesday,
++    sText_Thursday,
++    sText_Friday,
++};
++#endif // OW_START_MENU_CLOCK
++
+ static const u8 *const sPyramidFloorNames[FRONTIER_STAGES_PER_CHALLENGE + 1] =
+ {
+     gText_Floor1,
+@@ -258,6 +299,10 @@ static void BuildBattlePyramidStartMenu(void);
+ static void BuildMultiPartnerRoomStartMenu(void);
+ static void ShowSafariBallsWindow(void);
+ static void ShowPyramidFloorWindow(void);
++#if OW_START_MENU_CLOCK
++static void ShowStartMenuClock(void);
++static void UpdateStartMenuClock(void);
++#endif
+ static void RemoveExtraStartMenuWindows(void);
+ static bool32 PrintStartMenuActions(s8 *pIndex, u32 count);
+ static bool32 InitStartMenuStep(void);
+@@ -457,6 +502,68 @@ static void ShowPyramidFloorWindow(void)
+     CopyWindowToVram(sBattlePyramidFloorWindowId, COPYWIN_GFX);
+ }
+ 
++#if OW_START_MENU_CLOCK
++static void PrintStartMenuClock(void)
++{
++    u8 timeText[12];
++    u8 *ptr;
++    const u8 *suffix = NULL;
++    s32 day;
++    u32 hours;
++
++    RtcCalcLocalTime();
++    sStartClockLastTime = gLocalTime.days * 1440 + gLocalTime.hours * 60 + gLocalTime.minutes;
++    FillWindowPixelBuffer(sStartClockWindowId, PIXEL_FILL(1));
++
++    // Day of the week
++    day = gLocalTime.days % 7;
++    if (day < 0)
++        day += 7;
++    AddTextPrinterParameterized(sStartClockWindowId, FONT_NORMAL, sDayNames[day], 0, 1, TEXT_SKIP_DRAW, NULL);
++
++    // Time
++    hours = gLocalTime.hours;
++    if (!OW_START_MENU_CLOCK_24H)
++    {
++        suffix = (hours < 12) ? sText_AM : sText_PM;
++        hours %= 12;
++        if (hours == 0)
++            hours = 12;
++    }
++    ptr = ConvertIntToDecimalStringN(timeText, hours, OW_START_MENU_CLOCK_24H ? STR_CONV_MODE_LEADING_ZEROS : STR_CONV_MODE_LEFT_ALIGN, 2);
++    *ptr++ = CHAR_COLON;
++    ptr = ConvertIntToDecimalStringN(ptr, gLocalTime.minutes, STR_CONV_MODE_LEADING_ZEROS, 2);
++    if (suffix != NULL)
++    {
++        *ptr++ = CHAR_SPACE;
++        StringCopy(ptr, suffix);
++    }
++    AddTextPrinterParameterized(sStartClockWindowId, FONT_NORMAL, timeText, 0, 17, TEXT_SKIP_DRAW, NULL);
++
++    CopyWindowToVram(sStartClockWindowId, COPYWIN_GFX);
++}
++
++static void ShowStartMenuClock(void)
++{
++    sStartClockWindowId = AddWindow(&sWindowTemplate_StartClock);
++    PutWindowTilemap(sStartClockWindowId);
++    DrawStdWindowFrame(sStartClockWindowId, FALSE);
++    sStartClockShown = TRUE;
++    PrintStartMenuClock();
++}
++
++// Redraws the clock when the minute changes while the menu is open
++static void UpdateStartMenuClock(void)
++{
++    if (!sStartClockShown)
++        return;
++
++    RtcCalcLocalTime();
++    if (gLocalTime.days * 1440 + gLocalTime.hours * 60 + gLocalTime.minutes != sStartClockLastTime)
++        PrintStartMenuClock();
++}
++#endif // OW_START_MENU_CLOCK
++
+ static void RemoveExtraStartMenuWindows(void)
+ {
+     if (GetSafariZoneFlag())
+@@ -470,6 +577,14 @@ static void RemoveExtraStartMenuWindows(void)
+         ClearStdWindowAndFrameToTransparent(sBattlePyramidFloorWindowId, FALSE);
+         RemoveWindow(sBattlePyramidFloorWindowId);
+     }
++#if OW_START_MENU_CLOCK
++    if (sStartClockShown)
++    {
++        sStartClockShown = FALSE;
++        ClearStdWindowAndFrameToTransparent(sStartClockWindowId, TRUE);
++        RemoveWindow(sStartClockWindowId);
++    }
++#endif
+ }
+ 
+ static bool32 PrintStartMenuActions(s8 *pIndex, u32 count)
+@@ -527,6 +642,10 @@ static bool32 InitStartMenuStep(void)
+             ShowSafariBallsWindow();
+         if (CurrentBattlePyramidLocation() != PYRAMID_LOCATION_NONE)
+             ShowPyramidFloorWindow();
++#if OW_START_MENU_CLOCK
++        if (!GetSafariZoneFlag() && CurrentBattlePyramidLocation() == PYRAMID_LOCATION_NONE)
++            ShowStartMenuClock();
++#endif
+         sInitStartMenuData[0]++;
+         break;
+     case 4:
+@@ -618,6 +737,10 @@ void ShowStartMenu(void)
+ 
+ static bool8 HandleStartMenuInput(void)
+ {
++#if OW_START_MENU_CLOCK
++    UpdateStartMenuClock();
++#endif
++
+     if (JOY_NEW(DPAD_UP))
+     {
+         PlaySE(SE_SELECT);

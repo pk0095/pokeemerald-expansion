@@ -197,4 +197,9 @@
 // Fishing: if TRUE, the hooked Pokémon never gets away, no matter how long you wait to press A.
 #define OW_FISHING_NEVER_GETS_AWAY   TRUE
 
+// Start menu clock: shows the day of the week and the time in a window at the top left of the start menu.
+// It isn't shown in the Safari Zone or Battle Pyramid, where that spot is used by other windows.
+#define OW_START_MENU_CLOCK          TRUE
+#define OW_START_MENU_CLOCK_24H      FALSE // If TRUE, uses a 24-hour clock instead of AM/PM.
+
 #endif // GUARD_CONFIG_OVERWORLD_H
